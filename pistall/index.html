@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PiStall</title><meta name="description" content="PiStall — Pi Next app for small sellers and creators.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f4fb;color:#17172e}
+header{color:#fff;padding:28px 20px 22px}header h1{margin:0;font-size:34px}header p{opacity:.92;margin:8px 0 0;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 44px}.card{background:#fff;border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 8px 28px rgba(30,20,90,.08)}
+label{font-size:13px;font-weight:700;color:#55556e;display:block;margin:12px 0 6px}input,textarea,select{width:100%;padding:13px;border:1.5px solid #ddddef;border-radius:13px;font-size:16px;background:#fbfbff}
+button{border:0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:800;cursor:pointer;width:100%;margin-top:14px;color:#fff}
+.ghost{background:#eeeafd;color:#3b2a8f}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chips{display:flex;gap:9px;flex-wrap:wrap;margin-top:8px}
+.chip{width:auto;margin:0;padding:11px 18px;border-radius:999px;background:#eeeafd;color:#3b2a8f}.chip.on{background:#5b3df0;color:#fff}
+.notice{background:#fff7df;border:1px solid #f0d98a;border-radius:14px;padding:13px;font-size:14px;line-height:1.5}
+.item{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #eee}.muted{color:#77778e;font-size:14px;line-height:1.5}
+.big{font-size:30px;font-weight:900}.linkbox{word-break:break-all;background:#f4f2ff;border-radius:12px;padding:12px;font-size:13px}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:38px;height:38px;margin:0;padding:0;border-radius:11px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+footer{text-align:center;color:#8888a0;font-size:13px;padding:8px}footer a{color:#5b3df0}
+header{background:linear-gradient(135deg,#085e4c,#10b981)}button{background:linear-gradient(135deg,#085e4c,#10b981)}.qty button{background:#5b3df0}</style></head>
+<body><header><h1>🏪 PiStall</h1><p>A pocket stall for small sellers: list products, build a cart total in Pi, send a checkout request, and keep order receipts.</p></header>
+<div class="wrap">
+<div class="notice"><b>Honest status:</b> Pi payment-request integration is planned / testnet. This demo does <b>not</b> process live Pi payments — checkout creates a payment request and order receipt stored locally in your browser. Confirm payment before releasing goods.</div>
+<div class="card"><h2>Your stall</h2><label>Stall / seller name</label><input id="seller" placeholder="e.g. Mama Tola Provisions">
+<h3>Add product</h3><label>Product name</label><input id="pname" placeholder="e.g. Rice (1kg)">
+<div class="row"><div><label>Price (π)</label><input id="pprice" type="number" min="0" step="0.1" placeholder="2"></div>
+<div><label>Stock</label><input id="pstock" type="number" min="0" step="1" placeholder="20"></div></div>
+<button onclick="addProduct()">➕ Add product</button></div>
+<div class="card"><h2>Products</h2><div id="products"></div></div>
+<div class="card"><h2>Cart &amp; checkout request</h2><div id="cart"></div>
+<div class="item"><span><b>Total</b></span><span class="big" id="total">0 π</span></div>
+<label>Buyer name</label><input id="buyer" placeholder="Customer name">
+<label>Order note (optional)</label><input id="note" placeholder="e.g. pickup at 4pm">
+<button onclick="checkout()">🧾 Create checkout request &amp; receipt</button>
+<p id="receipt" class="notice" style="margin-top:14px">Your order receipt will appear here.</p></div>
+<div class="card"><h2>Order receipts</h2><div id="orders"></div></div>
+</div><footer><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a><br>Built for Pi Next Hackathon · data stays in your browser</footer>
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+let products=store.get('pistall.products',[{name:'Rice (1kg)',price:2,stock:20},{name:'Cooking oil (1L)',price:1.5,stock:12},{name:'Soap bar',price:0.8,stock:30}]);
+let cart=store.get('pistall.cart',{});
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function save(){store.set('pistall.products',products);store.set('pistall.cart',cart);store.set('pistall.seller',$('seller').value)}
+function addProduct(){const name=$('pname').value.trim(),price=parseFloat($('pprice').value),stock=parseInt($('pstock').value||'0');
+if(!name||!(price>0))return alert('Enter product name and price in Pi');products.push({name,price,stock:isNaN(stock)?0:stock});$('pname').value=$('pprice').value=$('pstock').value='';save();render()}
+function delProduct(i){products.splice(i,1);delete cart[i];save();render()}
+function qty(i,d){cart[i]=Math.max(0,(cart[i]||0)+d);if(products[i].stock>0)cart[i]=Math.min(cart[i],products[i].stock);save();render()}
+function cartItems(){return products.map((p,i)=>({...p,i,q:cart[i]||0})).filter(x=>x.q>0)}
+function render(){const items=cartItems(),total=items.reduce((s,x)=>s+x.price*x.q,0);
+$('products').innerHTML=products.length?products.map((p,i)=>`<div class="item"><div><b>${esc(p.name)}</b><div class="muted">${p.price} π · stock ${p.stock} · <a href="#" onclick="delProduct(${i});return false">remove</a></div></div><div class="qty"><button onclick="qty(${i},-1)">−</button><b>${cart[i]||0}</b><button onclick="qty(${i},1)">+</button></div></div>`).join(''):'<p class="muted">No products yet — add your first item above.</p>';
+$('cart').innerHTML=items.length?items.map(x=>`<div class="item"><span>${esc(x.name)} × ${x.q}</span><b>${(x.price*x.q).toFixed(2)} π</b></div>`).join(''):'<p class="muted">Cart is empty. Tap + on a product.</p>';
+$('total').textContent=total.toFixed(2)+' π';renderOrders()}
+function checkout(){const items=cartItems();if(!items.length)return alert('Cart is empty');
+const total=items.reduce((s,x)=>s+x.price*x.q,0),buyer=$('buyer').value.trim()||'Walk-in customer';
+const order={id:'PS-'+Date.now().toString(36).toUpperCase(),seller:$('seller').value||'My Stall',buyer,note:$('note').value.trim(),items:items.map(x=>({name:x.name,q:x.q,price:x.price})),total:+total.toFixed(2),date:new Date().toLocaleString(),status:'Payment requested'};
+const orders=store.get('pistall.orders',[]);orders.unshift(order);store.set('pistall.orders',orders);
+items.forEach(x=>{if(products[x.i].stock>0)products[x.i].stock-=x.q});cart={};save();
+$('receipt').innerHTML=`<b>🧾 Order ${order.id}</b><br>${esc(order.seller)} → ${esc(buyer)}<br>`+order.items.map(x=>`${esc(x.name)} × ${x.q} — ${(x.price*x.q).toFixed(2)} π`).join('<br>')+`<br><b>Total: ${order.total} π</b><br><span class="muted">${order.date} · ${order.status}. Share this receipt with the buyer; confirm Pi payment before release of goods.</span>`;
+render()}
+function renderOrders(){const o=store.get('pistall.orders',[]);$('orders').innerHTML=o.length?o.slice(0,10).map(x=>`<div class="item"><div><b>${x.id}</b><div class="muted">${esc(x.buyer)} · ${esc(x.date)} · ${esc(x.status)}</div></div><b>${x.total} π</b></div>`).join(''):'<p class="muted">No orders yet.</p>'}
+$('seller').value=store.get('pistall.seller','');$('seller').addEventListener('input',save);render();
+</script></body></html>
