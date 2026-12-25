@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PiTipJar</title><meta name="description" content="PiTipJar — Pi Next app for small sellers and creators.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f4fb;color:#17172e}
+header{color:#fff;padding:28px 20px 22px}header h1{margin:0;font-size:34px}header p{opacity:.92;margin:8px 0 0;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 44px}.card{background:#fff;border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 8px 28px rgba(30,20,90,.08)}
+label{font-size:13px;font-weight:700;color:#55556e;display:block;margin:12px 0 6px}input,textarea,select{width:100%;padding:13px;border:1.5px solid #ddddef;border-radius:13px;font-size:16px;background:#fbfbff}
+button{border:0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:800;cursor:pointer;width:100%;margin-top:14px;color:#fff}
+.ghost{background:#eeeafd;color:#3b2a8f}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chips{display:flex;gap:9px;flex-wrap:wrap;margin-top:8px}
+.chip{width:auto;margin:0;padding:11px 18px;border-radius:999px;background:#eeeafd;color:#3b2a8f}.chip.on{background:#5b3df0;color:#fff}
+.notice{background:#fff7df;border:1px solid #f0d98a;border-radius:14px;padding:13px;font-size:14px;line-height:1.5}
+.item{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #eee}.muted{color:#77778e;font-size:14px;line-height:1.5}
+.big{font-size:30px;font-weight:900}.linkbox{word-break:break-all;background:#f4f2ff;border-radius:12px;padding:12px;font-size:13px}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:38px;height:38px;margin:0;padding:0;border-radius:11px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+footer{text-align:center;color:#8888a0;font-size:13px;padding:8px}footer a{color:#5b3df0}
+header{background:linear-gradient(135deg,#3b2a8f,#7c3aed)}button{background:linear-gradient(135deg,#3b2a8f,#7c3aed)}.qty button{background:#5b3df0}</style></head>
+<body><header><h1>🫙 PiTipJar</h1><p>A tip &amp; payment-request page for creators and sellers. Set an amount in Pi, copy your link, share it anywhere, and keep a receipt log.</p></header>
+<div class="wrap">
+<div class="notice"><b>Honest status:</b> Pi payment-request integration is planned / testnet. This demo does <b>not</b> process live Pi payments — it creates the request link and records receipts locally in your browser.</div>
+<div class="card"><h2>1 · Your tip page</h2>
+<label>Your name</label><input id="name" placeholder="e.g. Fatimah Creates">
+<label>Pi username / handle</label><input id="handle" placeholder="@yourhandle">
+<label>Message to supporters</label><textarea id="msg" rows="2" placeholder="Thank you for supporting my work!"></textarea>
+<label>Suggested tip</label><div class="chips">
+<button class="chip" onclick="pick(1,this)">1 π</button><button class="chip on" onclick="pick(3,this)">3 π</button>
+<button class="chip" onclick="pick(5,this)">5 π</button><button class="chip" onclick="pick(10,this)">10 π</button></div>
+<label>Or custom amount (π)</label><input id="custom" type="number" min="0" step="0.1" placeholder="e.g. 2.5">
+</div>
+<div class="card"><h2>2 · Share your request</h2><p id="reqText" class="big" style="font-size:20px"></p>
+<div class="linkbox" id="link"></div><button onclick="copyLink()">📋 Copy tip link</button><p class="muted" id="copied"></p></div>
+<div class="card"><h2>3 · Receipt log</h2>
+<div class="row"><div><div class="muted">Total logged</div><div class="big" id="total">0 π</div></div>
+<div><div class="muted">Tips recorded</div><div class="big" id="count">0</div></div></div>
+<label>Supporter name</label><input id="payer" placeholder="Who tipped you?">
+<label>Note (optional)</label><input id="note" placeholder="e.g. for the tutorial video">
+<button onclick="logTip()">🧾 Log tip at selected amount</button><div id="log"></div></div>
+</div><footer><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a><br>Built for Pi Next Hackathon · data stays in your browser</footer>
+<script>
+const $=id=>document.getElementById(id);let amt=3;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+function pick(v,el){amt=v;document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');$('custom').value='';renderReq()}
+function currentAmt(){const c=parseFloat($('custom').value);return c>0?c:amt}
+function renderReq(){const a=currentAmt(),name=$('name').value||'Creator',handle=$('handle').value||'@creator',msg=$('msg').value||'Thank you for supporting my work!';
+$('reqText').textContent=`${name} (${handle}) requests a tip of ${a} π — ${msg}`;
+const u=new URL(location.href);u.searchParams.set('to',handle);u.searchParams.set('amount',a);u.searchParams.set('msg',msg);$('link').textContent=u.toString();
+store.set('pitipjar.profile',{name,handle,msg})}
+async function copyLink(){renderReq();try{await navigator.clipboard.writeText($('link').textContent);$('copied').textContent='✓ Link copied — share it anywhere.'}catch(e){$('copied').textContent='Copy the link above manually.'}}
+function logTip(){const payer=$('payer').value.trim()||'Anonymous',a=currentAmt();if(!(a>0))return alert('Enter an amount in Pi');
+const log=store.get('pitipjar.log',[]);log.unshift({payer,amount:a,note:$('note').value.trim(),date:new Date().toLocaleString()});store.set('pitipjar.log',log);renderLog()}
+function delTip(i){const log=store.get('pitipjar.log',[]);log.splice(i,1);store.set('pitipjar.log',log);renderLog()}
+function renderLog(){const log=store.get('pitipjar.log',[]);const total=log.reduce((s,x)=>s+Number(x.amount||0),0);
+$('total').textContent=total.toFixed(2)+' π';$('count').textContent=log.length;
+$('log').innerHTML=log.length?log.map((x,i)=>`<div class="item"><div><b>${esc(x.payer)}</b><div class="muted">${esc(x.date)}${x.note?' · '+esc(x.note):''}</div></div><div><b>${x.amount} π</b><div><a href="#" onclick="delTip(${i});return false">delete</a></div></div></div>`).join(''):'<p class="muted">No tips logged yet. When a supporter sends Pi, record it here as your receipt.</p>'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const q=new URLSearchParams(location.search);if(q.get('to'))$('handle').value=q.get('to');if(q.get('amount'))$('custom').value=q.get('amount');if(q.get('msg'))$('msg').value=q.get('msg');
+const p=store.get('pitipjar.profile',null);if(p&&!q.get('to')){$('name').value=p.name||'';$('handle').value=p.handle||'';$('msg').value=p.msg||''}
+['name','handle','msg','custom'].forEach(id=>$(id).addEventListener('input',renderReq));renderReq();renderLog();
+</script></body></html>
